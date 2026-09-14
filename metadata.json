@@ -1,0 +1,7 @@
+{
+  "name": "Shake & Roll",
+  "description": "Shake-to-roll 3D virtual dice and coin toss app for board games and quick decisions with motion detection and haptic feedback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
