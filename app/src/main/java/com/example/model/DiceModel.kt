@@ -33,9 +33,47 @@ data class RollHistoryEntry(
 enum class ShakeSensitivity(
     val title: String,
     val threshold: Float,
+    val gForceThreshold: Float,
     val description: String
 ) {
-    LOW("Gentle", 11.5f, "Easy to trigger, sensitive to small shakes"),
-    MEDIUM("Normal", 14.5f, "Balanced shake detection (recommended)"),
-    HIGH("Firm", 18.0f, "Requires a firm, deliberate shake")
+    LOW(
+        title = "Gentle",
+        threshold = 10.3f,
+        gForceThreshold = 1.05f,
+        description = "1.05g above gravity (~10.3 m/s²): light wrist flicks"
+    ),
+    MEDIUM(
+        title = "Normal",
+        threshold = 14.2f,
+        gForceThreshold = 1.45f,
+        description = "1.45g above gravity (~14.2 m/s²): balanced, ignores walking"
+    ),
+    HIGH(
+        title = "Firm",
+        threshold = 18.1f,
+        gForceThreshold = 1.85f,
+        description = "1.85g above gravity (~18.1 m/s²): vigorous deliberate shakes"
+    );
+
+    companion object {
+        const val MAX_METER_G = 2.5f
+    }
 }
+
+enum class ShakePhase(val label: String) {
+    IDLE("Ready"),
+    BELOW_THRESHOLD("Below Threshold"),
+    TRIGGERED("Triggered!"),
+    COOLDOWN("Cooldown")
+}
+
+data class MotionTelemetry(
+    val linearAccelerationMs2: Float = 0f,
+    val gForceAboveGravity: Float = 0f,
+    val normalizedLevel: Float = 0f,
+    val thresholdG: Float = ShakeSensitivity.MEDIUM.gForceThreshold,
+    val thresholdNormalized: Float = (ShakeSensitivity.MEDIUM.gForceThreshold / ShakeSensitivity.MAX_METER_G).coerceIn(0f, 1f),
+    val phase: ShakePhase = ShakePhase.IDLE,
+    val cooldownRemainingMs: Long = 0L
+)
+

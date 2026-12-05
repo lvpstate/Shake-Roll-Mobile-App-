@@ -10,14 +10,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,6 +50,8 @@ fun SettingsDialog(
     onToggleSound: () -> Unit,
     isVibrationEnabled: Boolean,
     onToggleVibration: () -> Unit,
+    isSnowEnabled: Boolean,
+    onToggleSnow: () -> Unit,
     hasSensor: Boolean,
     onDismiss: () -> Unit
 ) {
@@ -70,7 +74,11 @@ fun SettingsDialog(
             }
         },
         text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 // Sensor status indicator
                 Card(
                     colors = CardDefaults.cardColors(
@@ -100,7 +108,7 @@ fun SettingsDialog(
                             text = if (hasSensor)
                                 "Accelerometer active: Ready to detect shake motion"
                             else
-                                "No accelerometer found. Use on-screen Roll button",
+                                "No accelerometer found. Use Roll or Simulate Shake",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (hasSensor)
                                 MaterialTheme.colorScheme.onSecondaryContainer
@@ -140,8 +148,8 @@ fun SettingsDialog(
                 if (isShakeEnabled) {
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Shake Sensitivity",
-                        fontSize = 12.sp,
+                        text = "SHAKE SENSITIVITY",
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         letterSpacing = 1.sp
@@ -177,6 +185,46 @@ fun SettingsDialog(
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Threshold filtering explanation card
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("threshold_guide_card")
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "How False Triggers Are Prevented",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "1. Gravity Filter (alpha = 0.8): Separates constant 9.81 m/s² gravity so tilting never triggers.\n" +
+                                    "2. G-Force Threshold: Ignores walking or minor bumps below your selected G-force line.\n" +
+                                    "3. 800 ms Cooldown: Prevents one shake oscillation from triggering multiple rolls.",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -189,7 +237,7 @@ fun SettingsDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(
-                            Icons.Filled.VolumeUp,
+                            Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(20.dp)
@@ -234,6 +282,43 @@ fun SettingsDialog(
                         checked = isVibrationEnabled,
                         onCheckedChange = { onToggleVibration() },
                         modifier = Modifier.testTag("switch_vibration")
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Snow shower toggle
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(
+                            Icons.Filled.AcUnit,
+                            contentDescription = null,
+                            tint = if (isSnowEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Snow Shower Effect",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Full-screen falling snow overlay",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = isSnowEnabled,
+                        onCheckedChange = { onToggleSnow() },
+                        modifier = Modifier.testTag("switch_snow_shower")
                     )
                 }
             }

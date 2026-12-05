@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,8 +164,8 @@ fun RollHistorySheet(
 
 @Composable
 private fun HistoryItemRow(entry: RollHistoryEntry) {
-    val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
-    val formattedTime = timeFormat.format(Date(entry.timestamp))
+    val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    val formattedTime = remember(entry.timestamp) { timeFormat.format(Date(entry.timestamp)) }
 
     Surface(
         shape = RoundedCornerShape(14.dp),

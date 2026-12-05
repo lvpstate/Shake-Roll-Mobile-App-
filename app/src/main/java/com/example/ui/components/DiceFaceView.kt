@@ -51,7 +51,8 @@ import com.example.model.DieResult
 fun DiceFaceView(
     die: DieResult,
     isRolling: Boolean,
-    modifier: Modifier = Modifier
+    reduceMotion: Boolean = false,
+    modifier: Modifier = Modifier.size(92.dp)
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "rolling_dice")
 
@@ -76,12 +77,12 @@ fun DiceFaceView(
     )
 
     val settledRotation by animateFloatAsState(
-        targetValue = if (isRolling) rollingRotationZ else die.rotationOffset,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
+        targetValue = if (reduceMotion) 0f else if (isRolling) rollingRotationZ else die.rotationOffset,
+        animationSpec = tween(if (reduceMotion) 0 else 300, easing = FastOutSlowInEasing),
         label = "settled_rotation"
     )
 
-    val currentScale = if (isRolling) rollingBounce else 1.0f
+    val currentScale = if (!reduceMotion && isRolling) rollingBounce else 1.0f
 
     Box(
         modifier = modifier
@@ -103,83 +104,100 @@ fun DiceFaceView(
 
 @Composable
 private fun TraditionalD6View(value: Int) {
-    Surface(
+    // 3D base slab + ivory top face
+    Box(
         modifier = Modifier
-            .size(92.dp)
-            .shadow(elevation = 8.dp, shape = RoundedCornerShape(18.dp), ambientColor = Color(0x33000000))
-            .border(
-                width = 2.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFFFFFFF), Color(0xFFE2E8F0))
-                ),
-                shape = RoundedCornerShape(18.dp)
-            ),
-        shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFFAF9F6)
+            .fillMaxSize()
+            .shadow(elevation = 12.dp, shape = RoundedCornerShape(22.dp), ambientColor = Color(0x66000000))
+            .clip(RoundedCornerShape(22.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFFE2E8F0), Color(0xFF94A3B8))
+                )
+            )
+            .padding(start = 2.dp, top = 2.dp, end = 5.dp, bottom = 7.dp)
     ) {
-        Canvas(
+        Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp)
+                .border(
+                    width = 1.5.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color(0xFFFFFFFF), Color(0xFFCBD5E1))
+                    ),
+                    shape = RoundedCornerShape(18.dp)
+                ),
+            shape = RoundedCornerShape(18.dp),
+            color = Color(0xFFFAF9F6)
         ) {
-            val width = size.width
-            val height = size.height
-            val pipRadius = width * 0.088f
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(11.dp)
+            ) {
+                val width = size.width
+                val height = size.height
+                val pipRadius = width * 0.092f
 
-            val centerColor = Color(0xFFDC2626) // Classic red pip for 1
-            val regularColor = Color(0xFF1E293B) // Dark slate for 2-6
+                val centerColor = Color(0xFFDC2626) // Classic red pip for 1
+                val regularColor = Color(0xFF1E293B) // Dark slate for 2-6
+                val pipColor = if (value == 1) centerColor else regularColor
 
-            val pipColor = if (value == 1) centerColor else regularColor
-
-            fun drawPip(fx: Float, fy: Float, c: Color = pipColor) {
-                drawCircle(
-                    color = c,
-                    radius = pipRadius,
-                    center = Offset(width * fx, height * fy)
-                )
-            }
-
-            when (value) {
-                1 -> {
-                    // Larger prominent center red pip
+                fun drawPip(fx: Float, fy: Float, c: Color = pipColor, radiusMultiplier: Float = 1f) {
+                    val r = pipRadius * radiusMultiplier
+                    val center = Offset(width * fx, height * fy)
+                    // Subtle recessed pip rim
                     drawCircle(
-                        color = centerColor,
-                        radius = pipRadius * 1.35f,
-                        center = Offset(width * 0.5f, height * 0.5f)
+                        color = Color(0x33000000),
+                        radius = r * 1.12f,
+                        center = Offset(center.x, center.y - r * 0.08f)
+                    )
+                    drawCircle(
+                        color = c,
+                        radius = r,
+                        center = center
+                    )
+                    // Micro highlight at bottom edge of concave pip
+                    drawCircle(
+                        color = Color(0x28FFFFFF),
+                        radius = r * 0.35f,
+                        center = Offset(center.x + r * 0.18f, center.y + r * 0.22f)
                     )
                 }
-                2 -> {
-                    drawPip(0.28f, 0.28f)
-                    drawPip(0.72f, 0.72f)
-                }
-                3 -> {
-                    drawPip(0.26f, 0.26f)
-                    drawPip(0.50f, 0.50f)
-                    drawPip(0.74f, 0.74f)
-                }
-                4 -> {
-                    drawPip(0.28f, 0.28f)
-                    drawPip(0.72f, 0.28f)
-                    drawPip(0.28f, 0.72f)
-                    drawPip(0.72f, 0.72f)
-                }
-                5 -> {
-                    drawPip(0.26f, 0.26f)
-                    drawPip(0.74f, 0.26f)
-                    drawPip(0.50f, 0.50f, centerColor)
-                    drawPip(0.26f, 0.74f)
-                    drawPip(0.74f, 0.74f)
-                }
-                6 -> {
-                    drawPip(0.28f, 0.24f)
-                    drawPip(0.28f, 0.50f)
-                    drawPip(0.28f, 0.76f)
-                    drawPip(0.72f, 0.24f)
-                    drawPip(0.72f, 0.50f)
-                    drawPip(0.72f, 0.76f)
-                }
-                else -> {
-                    drawPip(0.50f, 0.50f)
+
+                when (value) {
+                    1 -> drawPip(0.50f, 0.50f, centerColor, radiusMultiplier = 1.38f)
+                    2 -> {
+                        drawPip(0.27f, 0.27f)
+                        drawPip(0.73f, 0.73f)
+                    }
+                    3 -> {
+                        drawPip(0.25f, 0.25f)
+                        drawPip(0.50f, 0.50f)
+                        drawPip(0.75f, 0.75f)
+                    }
+                    4 -> {
+                        drawPip(0.27f, 0.27f)
+                        drawPip(0.73f, 0.27f)
+                        drawPip(0.27f, 0.73f)
+                        drawPip(0.73f, 0.73f)
+                    }
+                    5 -> {
+                        drawPip(0.25f, 0.25f)
+                        drawPip(0.75f, 0.25f)
+                        drawPip(0.50f, 0.50f, centerColor)
+                        drawPip(0.25f, 0.75f)
+                        drawPip(0.75f, 0.75f)
+                    }
+                    6 -> {
+                        drawPip(0.27f, 0.23f)
+                        drawPip(0.27f, 0.50f)
+                        drawPip(0.27f, 0.77f)
+                        drawPip(0.73f, 0.23f)
+                        drawPip(0.73f, 0.50f)
+                        drawPip(0.73f, 0.77f)
+                    }
+                    else -> drawPip(0.50f, 0.50f)
                 }
             }
         }
@@ -196,7 +214,7 @@ private fun CoinTossView(value: Int) {
 
     Box(
         modifier = Modifier
-            .size(92.dp)
+            .fillMaxSize()
             .shadow(elevation = 10.dp, shape = CircleShape)
             .clip(CircleShape)
             .background(goldGradient)
@@ -238,7 +256,7 @@ private fun PolyhedralDiceView(value: Int, diceType: DiceType) {
 
     Surface(
         modifier = Modifier
-            .size(92.dp)
+            .fillMaxSize()
             .shadow(elevation = 8.dp, shape = RoundedCornerShape(22.dp))
             .border(2.dp, accentColor.copy(alpha = 0.6f), RoundedCornerShape(22.dp)),
         shape = RoundedCornerShape(22.dp),
